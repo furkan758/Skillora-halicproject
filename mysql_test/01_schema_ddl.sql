@@ -1,0 +1,138 @@
+-- MySQL 8.4 / InnoDB. Select the new project schema in Workbench first.
+-- All eight project tables must be absent. DDL commits per statement in MySQL.
+SET NAMES utf8mb4 COLLATE utf8mb4_0900_as_ci;
+
+DELIMITER $$
+DROP PROCEDURE IF EXISTS skillora_install_schema$$
+CREATE PROCEDURE skillora_install_schema()
+BEGIN
+    IF EXISTS (SELECT 1 FROM information_schema.tables
+               WHERE table_schema = DATABASE() AND UPPER(table_name) IN
+               ('DEPARTMENTS','FOLDERS','SKILLS','EMPLOYEES','EMPLOYEE_SKILLS',
+                'SCENARIOS','SCENARIO_REQUIREMENTS','SCENARIO_ASSIGNMENTS')) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 51001,
+            MESSAGE_TEXT = 'Select an empty project schema. A project table already exists.';
+    END IF;
+    CREATE TABLE DEPARTMENTS (
+        DepartmentID INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        DepartmentName VARCHAR(100) NOT NULL,
+        NameKey VARCHAR(100) GENERATED ALWAYS AS (LOWER(TRIM(DepartmentName))) STORED,
+        CONSTRAINT CK_DEPARTMENTS_Name CHECK (CHAR_LENGTH(TRIM(DepartmentName)) > 0)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_ci;
+    CREATE UNIQUE INDEX UX_DEPARTMENTS_NameKey ON DEPARTMENTS(NameKey);
+
+    CREATE TABLE FOLDERS (
+        FolderID INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        FolderName VARCHAR(100) NOT NULL,
+        Description VARCHAR(500) NULL,
+        IsDefault TINYINT UNSIGNED NOT NULL DEFAULT 0 CHECK (IsDefault IN (0, 1)),
+        IsActive TINYINT UNSIGNED NOT NULL DEFAULT 1 CHECK (IsActive IN (0, 1)),
+        CreatedAt DATETIME NOT NULL DEFAULT (UTC_TIMESTAMP()),
+        NameKey VARCHAR(100) GENERATED ALWAYS AS (LOWER(TRIM(FolderName))) STORED,
+        CONSTRAINT CK_FOLDERS_Name CHECK (CHAR_LENGTH(TRIM(FolderName)) > 0),
+        CONSTRAINT CK_FOLDERS_Default CHECK (IsDefault = 0 OR (CAST(FolderName AS BINARY) = CAST('Unsorted' AS BINARY) AND IsActive = 1))
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_ci;
+    CREATE UNIQUE INDEX UX_FOLDERS_NameKey ON FOLDERS(NameKey);
+    CREATE UNIQUE INDEX UX_FOLDERS_OneDefault ON FOLDERS ((CASE WHEN IsDefault = 1 THEN 1 ELSE NULL END));
+
+    -- Required structural records exist even when the optional demo catalog is skipped.
+    INSERT INTO DEPARTMENTS (DepartmentName) VALUES ('Unassigned');
+    INSERT INTO FOLDERS (FolderID, FolderName, IsDefault) VALUES (16, 'Unsorted', 1);
+
+    CREATE TABLE SKILLS (
+        SkillID INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        FolderID INT NOT NULL,
+        SkillName VARCHAR(100) NOT NULL,
+        Description VARCHAR(500) NULL,
+        IsActive TINYINT UNSIGNED NOT NULL DEFAULT 1 CHECK (IsActive IN (0, 1)),
+        CreatedAt DATETIME NOT NULL DEFAULT (UTC_TIMESTAMP()),
+        NameKey VARCHAR(100) GENERATED ALWAYS AS (LOWER(TRIM(SkillName))) STORED,
+        CONSTRAINT FK_SKILLS_FOLDERS FOREIGN KEY (FolderID) REFERENCES FOLDERS(FolderID),
+        CONSTRAINT CK_SKILLS_Name CHECK (CHAR_LENGTH(TRIM(SkillName)) > 0)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_ci;
+    CREATE UNIQUE INDEX UX_SKILLS_NameKey ON SKILLS(NameKey);
+    CREATE INDEX IX_SKILLS_FolderID ON SKILLS(FolderID);
+
+    CREATE TABLE EMPLOYEES (
+        EmployeeID INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        FirstName VARCHAR(100) NOT NULL,
+        LastName VARCHAR(100) NOT NULL,
+        Gender VARCHAR(30) NULL,
+        DepartmentID INT NOT NULL,
+        JobTitle VARCHAR(100) NOT NULL DEFAULT ('Team member'),
+        IsAvailable TINYINT UNSIGNED NOT NULL DEFAULT 1 CHECK (IsAvailable IN (0, 1)),
+        IsActive TINYINT UNSIGNED NOT NULL DEFAULT 1 CHECK (IsActive IN (0, 1)),
+        CONSTRAINT FK_EMPLOYEES_DEPARTMENTS FOREIGN KEY (DepartmentID) REFERENCES DEPARTMENTS(DepartmentID),
+        CONSTRAINT CK_EMPLOYEES_FirstName CHECK (CHAR_LENGTH(TRIM(FirstName)) > 0),
+        CONSTRAINT CK_EMPLOYEES_LastName CHECK (CHAR_LENGTH(TRIM(LastName)) > 0),
+        CONSTRAINT CK_EMPLOYEES_Gender CHECK (Gender IS NULL OR Gender IN ('Male', 'Female', 'Not specified', 'Prefer not to say'))
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_ci;
+    CREATE INDEX IX_EMPLOYEES_DepartmentID ON EMPLOYEES(DepartmentID);
+
+    CREATE TABLE EMPLOYEE_SKILLS (
+        EmployeeSkillID INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        EmployeeID INT NOT NULL,
+        SkillID INT NOT NULL,
+        ExperienceYears DECIMAL(4,1) NULL,
+        -- NULL explicitly means unassessed, and is excluded from candidate ranking.
+        ProficiencyLevel TINYINT NULL,
+        IsActive TINYINT UNSIGNED NOT NULL DEFAULT 1 CHECK (IsActive IN (0, 1)),
+        CONSTRAINT FK_EMPLOYEE_SKILLS_EMPLOYEES FOREIGN KEY (EmployeeID) REFERENCES EMPLOYEES(EmployeeID),
+        CONSTRAINT FK_EMPLOYEE_SKILLS_SKILLS FOREIGN KEY (SkillID) REFERENCES SKILLS(SkillID),
+        CONSTRAINT UQ_EMPLOYEE_SKILLS_EmployeeSkill UNIQUE (EmployeeID, SkillID),
+        CONSTRAINT CK_EMPLOYEE_SKILLS_ExperienceYears CHECK (ExperienceYears IS NULL OR ExperienceYears >= 0),
+        CONSTRAINT CK_EMPLOYEE_SKILLS_Proficiency CHECK (ProficiencyLevel IS NULL OR ProficiencyLevel BETWEEN 1 AND 5)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_ci;
+    CREATE INDEX IX_EMPLOYEE_SKILLS_SkillID ON EMPLOYEE_SKILLS(SkillID);
+
+    CREATE TABLE SCENARIOS (
+        ScenarioID INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        ClientName VARCHAR(150) NOT NULL,
+        BaseTitle VARCHAR(200) NOT NULL,
+        ProjectTitle VARCHAR(220) NOT NULL,
+        TitleSequence INT NOT NULL DEFAULT (1),
+        ProjectBrief LONGTEXT NOT NULL DEFAULT (''),
+        RequiredPeople INT NOT NULL DEFAULT (1),
+        OnlyAvailable TINYINT UNSIGNED NOT NULL DEFAULT 0 CHECK (OnlyAvailable IN (0, 1)),
+        Status VARCHAR(12) NOT NULL DEFAULT ('DRAFT'),
+        Version INT NOT NULL DEFAULT (1),
+        CreatedAt DATETIME NOT NULL DEFAULT (UTC_TIMESTAMP()),
+        UpdatedAt DATETIME NOT NULL DEFAULT (UTC_TIMESTAMP()),
+        TitleKey VARCHAR(220) GENERATED ALWAYS AS (LOWER(TRIM(ProjectTitle))) STORED,
+        CONSTRAINT CK_SCENARIOS_ClientName CHECK (CHAR_LENGTH(TRIM(ClientName)) > 0),
+        CONSTRAINT CK_SCENARIOS_ProjectTitle CHECK (CHAR_LENGTH(TRIM(ProjectTitle)) > 0),
+        CONSTRAINT CK_SCENARIOS_BaseTitle CHECK (CHAR_LENGTH(TRIM(BaseTitle)) > 0),
+        CONSTRAINT CK_SCENARIOS_RequiredPeople CHECK (RequiredPeople BETWEEN 1 AND 100),
+        CONSTRAINT CK_SCENARIOS_TitleSequence CHECK (TitleSequence >= 1),
+        CONSTRAINT CK_SCENARIOS_Version CHECK (Version >= 1),
+        CONSTRAINT CK_SCENARIOS_Status CHECK (Status IN ('DRAFT', 'SAVED', 'ARCHIVED'))
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_ci;
+    CREATE UNIQUE INDEX UX_SCENARIOS_TitleKey ON SCENARIOS(TitleKey);
+
+    CREATE TABLE SCENARIO_REQUIREMENTS (
+        ScenarioID INT NOT NULL,
+        SkillID INT NOT NULL,
+        RequiredCount INT NOT NULL,
+        PRIMARY KEY (ScenarioID, SkillID),
+        CONSTRAINT FK_SCENARIO_REQUIREMENTS_SCENARIOS FOREIGN KEY (ScenarioID) REFERENCES SCENARIOS(ScenarioID),
+        CONSTRAINT FK_SCENARIO_REQUIREMENTS_SKILLS FOREIGN KEY (SkillID) REFERENCES SKILLS(SkillID),
+        CONSTRAINT CK_SCENARIO_REQUIREMENTS_Count CHECK (RequiredCount BETWEEN 1 AND 100)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_ci;
+
+    CREATE TABLE SCENARIO_ASSIGNMENTS (
+        ScenarioID INT NOT NULL,
+        EmployeeID INT NOT NULL,
+        SkillID INT NOT NULL,
+        ProficiencyAtSelection TINYINT NOT NULL,
+        SelectedAt DATETIME NOT NULL DEFAULT (UTC_TIMESTAMP()),
+        PRIMARY KEY (ScenarioID, EmployeeID),
+        CONSTRAINT FK_SCENARIO_ASSIGNMENTS_REQUIREMENTS FOREIGN KEY (ScenarioID, SkillID) REFERENCES SCENARIO_REQUIREMENTS(ScenarioID, SkillID),
+        CONSTRAINT FK_SCENARIO_ASSIGNMENTS_EMPLOYEE_SKILLS FOREIGN KEY (EmployeeID, SkillID) REFERENCES EMPLOYEE_SKILLS(EmployeeID, SkillID),
+        CONSTRAINT CK_SCENARIO_ASSIGNMENTS_Proficiency CHECK (ProficiencyAtSelection BETWEEN 1 AND 5)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_ci;
+    CREATE INDEX IX_SCENARIO_ASSIGNMENTS_Requirement ON SCENARIO_ASSIGNMENTS(ScenarioID, SkillID);
+    CREATE INDEX IX_SCENARIO_ASSIGNMENTS_EmployeeSkill ON SCENARIO_ASSIGNMENTS(EmployeeID, SkillID);
+END$$
+CALL skillora_install_schema()$$
+DROP PROCEDURE skillora_install_schema$$
+DELIMITER ;
