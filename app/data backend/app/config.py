@@ -8,7 +8,6 @@ from dotenv import load_dotenv
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT_ROOT = ROOT.parent.parent
 SQL_DIR = PROJECT_ROOT / "sql"
-DOCS_DIR = ROOT / "docs"
 
 @dataclass(frozen=True)
 class Settings:

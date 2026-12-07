@@ -5,33 +5,23 @@ Employee Skills & Scenario-Based Project Matching System, Squad 10.
 - `app/data ui/`: React, TypeScript, SCSS, Axios and Redux Toolkit.
 - `app/data backend/`: FastAPI, parameterized MySQL queries and PyMySQL.
 - `sql/`: MySQL 8.4 / InnoDB master DDL, coherent fictional seed, five business queries and audits.
-- `app/data backend/docs/`: ERD, normalization, change log, AI review, privacy boundaries and live defense plan.
 
 ## Folder layout
 
 ```text
 Skillora-halicproject/
   app/
-    data backend/   FastAPI source, scripts, tests and technical documentation
+    data backend/   FastAPI source, scripts and tests
     data ui/        React source, SCSS and frontend checks
   sql/              Executable MySQL master DDL, seed, views and business queries
-  docs/             Final English PDF, editable Word and recorded evidence
   README.md
 ```
 
 This is the Lab 3 submission layout. The backend discovers `/sql` relative to its source file,
-so cloning to a different directory does not require absolute-path edits. Earlier local-deployment
-records retain the former desktop paths; use the commands below for this repository.
+so cloning to a different directory does not require absolute-path edits.
 
-## Final report and evidence
-
-- [Final report (PDF)](docs/Squad_10_FinalReport.pdf)
-- [Editable report (Word)](docs/Squad_10_FinalReport.docx)
-- [Recorded evidence bundle](docs/Squad_10_Report_Evidence.zip)
-- [Release and verification notes](docs/RELEASE_NOTES.md)
-
-Section 3 is an evidence-based operational case study. No measured human time savings or financial ROI
-is claimed. All four role-specific reflections are in Sections 15.2 and 15.3.
+The final report is submitted separately through Classroom. This repository contains the application,
+SQL scripts, tests and setup instructions.
 
 
 ## Requirements
@@ -109,7 +99,7 @@ The frontend does not use a mock data service; fictional demonstration rows are 
 The canonical seed retains the initial 39 skill IDs, adds richer categories and skills, and defines
 60 fictional employees with 240 assessments and 25 complete saved/archived scenarios.
 It is repeatable and does not replace existing employees or scenarios. Deleted or changed fixture records
-are not silently restored. `scripts.doctor` prints actual counts; a clean isolated MySQL 8.4.13 installation verified those counts; see `app/data backend/docs/TEST_STATUS.md`.
+are not silently restored. `scripts.doctor` prints actual counts; a clean isolated MySQL 8.4.13 installation verified those counts.
 
 ```powershell
 .\.venv\Scripts\python.exe -m scripts.seed_presentation
@@ -121,11 +111,38 @@ Open a saved scenario, then choose **Issue document**. A committed issue gets `S
 Repeating the same scenario/version returns its original document. The counter rolls back on failure.
 Voiding retains the number and snapshot; deleting the source scenario retains its issued document.
 Insights downloads mask names and omit client briefs by default. Masking is not anonymization or a legal compliance certification.
-See `app/data backend/docs/PRIVACY_AND_NUMBERING.md`.
 
-## Checks and live defense
+## Checks
 
-See `app/data backend/docs/TESTING.md` for the non-database checks and separately configured disposable MySQL tests.
-See `app/data backend/docs/DEFENSE_PLAN.md` for the five-minute walkthrough and five-minute Q&A.
+From `app/data ui`, run `npm test` and `npm run build`. The 22 frontend checks use simulated API responses;
+they do not establish a live MySQL connection.
+
+From `app/data backend`, install the test dependencies and run the non-database checks:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m pytest -q -m "not integration"
+```
+
+For the real MySQL checks, configure a local test administrator without committing its credentials:
+
+```powershell
+$env:MYSQL_TEST_HOST="127.0.0.1"
+$env:MYSQL_TEST_PORT="3306"
+$env:MYSQL_TEST_USER="your_local_test_administrator"
+$env:MYSQL_TEST_PASSWORD="enter_locally"
+.\.venv\Scripts\python.exe -m pytest -q
+```
+
+The fixture creates and removes only its own randomly named `skillora_test_*` schema and temporary test
+logins. The administrator needs schema creation/deletion, routines, triggers, views, roles and grants.
+Missing test connection variables cause integration checks to skip; a skip is not a database test pass.
+The full backend suite contains 55 checks. Its physical-model comparison uses the expected schema fixture
+in `tests/fixtures/physical_schema.mmd` and live MySQL metadata.
+
+For manual checks, run `sql/03_business_queries.sql` and `sql/validate.sql` in Workbench. The two files
+in `sql/demo/` demonstrate row-lock waiting with two sessions. Prepare MySQL Workbench and the application
+before the live defense; rehearse five minutes of demonstration and five minutes of questions.
+
 Never run integration fixtures in your presentation database. Never upload `.env`, database backups,
 virtual environments, `node_modules` or database-client credentials.

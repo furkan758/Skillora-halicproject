@@ -2,7 +2,7 @@ from pathlib import Path
 import re
 import pytest
 from app.database import Database
-from app.config import SQL_DIR, DOCS_DIR
+from app.config import SQL_DIR
 from scripts.install_database import statements
 from scripts.build_master_ddl import master_text
 
@@ -23,7 +23,7 @@ def test_five_business_queries_match_their_live_views(sql_settings):
             assert result==list(cursor.fetchall())
 
 def test_physical_erd_columns_and_types_match_mysql(sql_settings):
-    source=(DOCS_DIR/'ERD.mmd').read_text(encoding='utf-8')
+    source=(Path(__file__).parent/'fixtures/physical_schema.mmd').read_text(encoding='utf-8')
     expected={}
     current=None
     for line in source.splitlines():

@@ -10,4 +10,4 @@ If changing ports, copy `.env.example` to `.env` and update the proxy target.
 
 React + TypeScript, Redux Toolkit + Axios, SCSS. Browser storage contains editable drafts only, never a mock database.
 `npm run build` checks types and builds; `npm test` runs request/state tests with simulated responses.
-Those frontend tests do not establish real MySQL connectivity. See `../data backend/docs/TESTING.md` for live tests.
+Those frontend tests do not establish real MySQL connectivity. See the root README for the real database checks.

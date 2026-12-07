@@ -26,4 +26,4 @@ assigned-skill confirmation, retirement, scenario lifecycle and stale-form confl
 
 Native MySQL 1062, 1451, 1452, 3819, 1205 and 1213 errors are mapped to readable English API errors.
 Business error numbers 510xx keep their existing meanings. Raw SQL and passwords are not returned.
-See `/docs` for the complete request contracts, and `docs/API_CONTRACT.md` for a short integration guide.
+Open the running API's `/docs` page for the complete request contracts. See the root README for setup and tests.
