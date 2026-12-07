@@ -1,0 +1,9 @@
+[project]
+name = "skillora-backend"
+version = "2.0.0"
+description = "FastAPI and MySQL 8.4 backend for Skillora"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["integration: creates a fresh disposable MySQL schema"]

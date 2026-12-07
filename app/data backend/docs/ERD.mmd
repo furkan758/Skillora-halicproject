@@ -1,0 +1,98 @@
+erDiagram
+    DEPARTMENTS {
+        INT DepartmentID PK
+        VARCHAR(100) DepartmentName
+        VARCHAR(100) NameKey UK
+    }
+    FOLDERS {
+        INT FolderID PK
+        VARCHAR(100) FolderName
+        VARCHAR(500)_NULL Description
+        TINYINT_UNSIGNED IsDefault
+        TINYINT_UNSIGNED IsActive
+        DATETIME CreatedAt
+        VARCHAR(100) NameKey UK
+    }
+    SKILLS {
+        INT SkillID PK
+        INT FolderID FK
+        VARCHAR(100) SkillName
+        VARCHAR(500)_NULL Description
+        TINYINT_UNSIGNED IsActive
+        DATETIME CreatedAt
+        VARCHAR(100) NameKey UK
+    }
+    EMPLOYEES {
+        INT EmployeeID PK
+        BIGINT_UNSIGNED Revision
+        VARCHAR(100) FirstName
+        VARCHAR(100) LastName
+        VARCHAR(30)_NULL Gender
+        INT DepartmentID FK
+        VARCHAR(100) JobTitle
+        TINYINT_UNSIGNED IsAvailable
+        TINYINT_UNSIGNED IsActive
+    }
+    EMPLOYEE_SKILLS {
+        INT EmployeeSkillID PK
+        INT EmployeeID FK
+        INT SkillID FK
+        DECIMAL(4_1)_NULL ExperienceYears
+        TINYINT_NULL ProficiencyLevel
+        TINYINT_UNSIGNED IsActive
+    }
+    SCENARIOS {
+        INT ScenarioID PK
+        VARCHAR(150) ClientName
+        VARCHAR(200) BaseTitle
+        VARCHAR(220) ProjectTitle
+        INT TitleSequence
+        LONGTEXT ProjectBrief
+        INT RequiredPeople
+        TINYINT_UNSIGNED OnlyAvailable
+        VARCHAR(12) Status
+        INT Version
+        DATETIME CreatedAt
+        DATETIME UpdatedAt
+        VARCHAR(220) TitleKey UK
+    }
+    SCENARIO_REQUIREMENTS {
+        INT ScenarioID PK
+        INT SkillID PK
+        INT RequiredCount
+    }
+    SCENARIO_ASSIGNMENTS {
+        INT ScenarioID PK
+        INT EmployeeID PK
+        INT SkillID FK
+        TINYINT ProficiencyAtSelection
+        DATETIME SelectedAt
+    }
+    SKILLORA_EMPLOYEE_CLOCK {
+        TINYINT_UNSIGNED ClockID PK
+        BIGINT_UNSIGNED LastRevision
+    }
+    DOCUMENT_COUNTERS {
+        VARCHAR(32) CounterKey PK
+        BIGINT_UNSIGNED LastNumber
+    }
+    SCENARIO_DOCUMENTS {
+        BIGINT_UNSIGNED DocumentNumber PK
+        INT_NULL ScenarioID FK
+        INT ScenarioVersion
+        VARCHAR(220) ProjectTitle
+        JSON Snapshot
+        DATETIME IssuedAt
+        VARCHAR(10) Status
+        VARCHAR(500)_NULL VoidReason
+        DATETIME_NULL VoidedAt
+    }
+    DEPARTMENTS ||--o{ EMPLOYEES : department
+    FOLDERS ||--o{ SKILLS : folder
+    EMPLOYEES ||--o{ EMPLOYEE_SKILLS : employee
+    SKILLS ||--o{ EMPLOYEE_SKILLS : skill
+    SCENARIOS ||--o{ SCENARIO_REQUIREMENTS : scenario
+    SKILLS ||--o{ SCENARIO_REQUIREMENTS : required_skill
+    SCENARIO_REQUIREMENTS ||--o{ SCENARIO_ASSIGNMENTS : scenario_skill_pair
+    EMPLOYEE_SKILLS ||--o{ SCENARIO_ASSIGNMENTS : employee_skill_pair
+    SCENARIOS |o--o{ SCENARIO_DOCUMENTS : issued_source

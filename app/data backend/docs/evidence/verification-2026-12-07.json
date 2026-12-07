@@ -1,0 +1,43 @@
+{
+  "date": "2026-12-07",
+  "mysql": "8.4.13",
+  "isolated": true,
+  "overview": {
+    "employeeCount": 60,
+    "availableCount": 52,
+    "departmentCount": 3,
+    "skillCount": 98
+  },
+  "folderCount": 20,
+  "skillCount": 98,
+  "savedScenarios": 20,
+  "archivedScenarios": 5,
+  "readiness": {
+    "status": "ok",
+    "database": "connected",
+    "engine": "MySQL",
+    "schema": "ready"
+  },
+  "frontendTests": 22,
+  "backendTests": 55,
+  "browserChecks": [
+    "Live charts",
+    "React shortlist",
+    "Scenario opened",
+    "SKL-000001 issued",
+    "Voided number retained",
+    "Masked JSON downloaded",
+    "No browser console errors"
+  ],
+  "backendDurationSeconds": 20.41,
+  "assessments": 240,
+  "sqlDeliveryChecks": [
+    "Five query outputs match live views",
+    "11-table ERD columns/types match live MySQL",
+    "SQL invariant audit clean"
+  ],
+  "workingLayout": "data backend + data ui",
+  "relocationVerified": true,
+  "persistentLocalSetupVerified": true,
+  "restrictedRoleReadinessVerified": true
+}

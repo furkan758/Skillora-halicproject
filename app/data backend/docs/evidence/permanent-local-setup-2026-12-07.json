@@ -1,0 +1,28 @@
+{
+  "status": "ok",
+  "mysqlVersion": "8.4.13",
+  "service": "SkilloraMySQL84",
+  "host": "127.0.0.1",
+  "port": 3306,
+  "database": "skillora",
+  "runtimeUser": "skillora_local",
+  "overview": {
+    "employeeCount": 60,
+    "availableCount": 52,
+    "departmentCount": 3,
+    "skillCount": 98
+  },
+  "readiness": {
+    "status": "ok",
+    "database": "connected",
+    "engine": "MySQL",
+    "schema": "ready"
+  },
+  "date": "2026-12-07",
+  "startup": "Automatic",
+  "serviceAccount": "NetworkService",
+  "restartVerified": true,
+  "frontendVerified": true,
+  "backendTests": 55,
+  "frontendTests": 22
+}

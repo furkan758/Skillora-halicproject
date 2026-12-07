@@ -24,3 +24,8 @@ backups/
 .dbeaver/
 .dbeaver-data-sources*
 .dbeaver-credentials*
+
+# Alternate local environments and generated test caches
+.venv*/
+.coverage
+htmlcov/
